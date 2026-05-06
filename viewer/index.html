@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Simple Distortion Pedal — Build Guide</title>
+    <style>
+      :root {
+        --border: #e5e7eb;
+        --bg: #f8fafc;
+        --panel: #ffffff;
+        --text: #0f172a;
+        --muted: #64748b;
+        --accent: #2563eb;
+        --accent-soft: #dbeafe;
+        --warn: #b45309;
+        --warn-bg: #fef3c7;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body,
+      #root {
+        margin: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+      }
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+      }
+      .tabbar {
+        display: flex;
+        align-items: stretch;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+        padding: 0 16px;
+      }
+      .title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        align-self: center;
+        margin-right: 24px;
+        white-space: nowrap;
+      }
+      .tab {
+        background: transparent;
+        border: none;
+        color: var(--muted);
+        font-size: 14px;
+        font-weight: 500;
+        padding: 14px 18px;
+        cursor: pointer;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+      }
+      .tab:hover {
+        color: var(--text);
+      }
+      .tab.active {
+        color: var(--accent);
+        border-bottom-color: var(--accent);
+      }
+      .panel {
+        flex: 1;
+        min-height: 0;
+        background: var(--panel);
+        position: relative;
+      }
+      .panel iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        display: block;
+      }
+
+      /* Assembly guide layout */
+      .guide {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        height: 100%;
+      }
+      .stepnav {
+        border-right: 1px solid var(--border);
+        background: var(--bg);
+        overflow-y: auto;
+        padding: 12px 0;
+      }
+      .stepnav button {
+        width: 100%;
+        text-align: left;
+        background: transparent;
+        border: none;
+        padding: 10px 16px;
+        cursor: pointer;
+        font-size: 13px;
+        color: var(--text);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        border-left: 3px solid transparent;
+      }
+      .stepnav button:hover {
+        background: #f1f5f9;
+      }
+      .stepnav button.active {
+        background: var(--accent-soft);
+        border-left-color: var(--accent);
+        font-weight: 600;
+        color: var(--accent);
+      }
+      .stepnav .step-num {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #e2e8f0;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+      .stepnav button.done .step-num {
+        background: #10b981;
+        color: #fff;
+      }
+      .stepnav button.active .step-num {
+        background: var(--accent);
+        color: #fff;
+      }
+      .stepbody {
+        overflow-y: auto;
+        padding: 32px 48px;
+      }
+      .stepbody .container {
+        max-width: 760px;
+      }
+      .stepbody h2 {
+        margin: 0 0 8px 0;
+        font-size: 22px;
+        line-height: 1.3;
+      }
+      .stepbody .lede {
+        color: var(--muted);
+        margin-bottom: 24px;
+        font-size: 15px;
+      }
+      .stepbody h3 {
+        font-size: 15px;
+        margin: 24px 0 8px 0;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+      .stepbody ol,
+      .stepbody ul {
+        padding-left: 22px;
+        line-height: 1.65;
+      }
+      .stepbody li {
+        margin-bottom: 6px;
+      }
+      .stepbody p {
+        line-height: 1.65;
+      }
+      .stepbody code {
+        background: #f1f5f9;
+        padding: 1px 5px;
+        border-radius: 3px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 13px;
+      }
+      .callout {
+        border-left: 3px solid var(--accent);
+        background: var(--accent-soft);
+        padding: 12px 16px;
+        margin: 16px 0;
+        border-radius: 4px;
+        font-size: 14px;
+      }
+      .callout.warn {
+        border-left-color: var(--warn);
+        background: var(--warn-bg);
+        color: var(--warn);
+      }
+      .callout strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .partlist {
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        margin: 16px 0;
+        overflow: hidden;
+      }
+      .partlist .row {
+        display: grid;
+        grid-template-columns: 80px 1fr 90px;
+        gap: 12px;
+        padding: 8px 14px;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+        align-items: center;
+      }
+      .partlist .row:last-child {
+        border-bottom: none;
+      }
+      .partlist .row.head {
+        background: var(--bg);
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+      }
+      .partlist .ref {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-weight: 600;
+      }
+      .footernav {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 32px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+      }
+      .footernav button {
+        padding: 10px 18px;
+        font-size: 14px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 500;
+      }
+      .footernav button:hover:not(:disabled) {
+        background: var(--bg);
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .footernav button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+      .footernav button.primary {
+        background: var(--accent);
+        color: #fff;
+        border-color: var(--accent);
+      }
+      .footernav button.primary:hover:not(:disabled) {
+        background: #1d4ed8;
+        color: #fff;
+      }
+      .check {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 8px 12px;
+        margin: 4px 0;
+        border-radius: 4px;
+        cursor: pointer;
+        user-select: none;
+      }
+      .check:hover {
+        background: #f8fafc;
+      }
+      .check input {
+        margin-top: 4px;
+      }
+      .check .text {
+        flex: 1;
+        line-height: 1.55;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import React, { useState, useMemo } from "https://esm.sh/react@18.3.1"
+      import { createRoot } from "https://esm.sh/react-dom@18.3.1/client"
+
+      const h = React.createElement
+
+      const VIEW_TABS = [
+        { id: "pcb", label: "PCB" },
+        { id: "schematic", label: "Schematic" },
+        { id: "cad", label: "3D" },
+      ]
+
+      function Checklist({ id, items }) {
+        const [checked, setChecked] = useState(() => {
+          try {
+            return JSON.parse(localStorage.getItem("guide:" + id) || "{}")
+          } catch {
+            return {}
+          }
+        })
+        const toggle = (i) => {
+          const next = { ...checked, [i]: !checked[i] }
+          setChecked(next)
+          try {
+            localStorage.setItem("guide:" + id, JSON.stringify(next))
+          } catch {}
+        }
+        return h(
+          "div",
+          null,
+          items.map((text, i) =>
+            h(
+              "label",
+              { className: "check", key: i, onClick: (e) => e.preventDefault() },
+              h("input", {
+                type: "checkbox",
+                checked: !!checked[i],
+                onChange: () => toggle(i),
+              }),
+              h("span", { className: "text" }, text)
+            )
+          )
+        )
+      }
+
+      // Step content. Each step renders a React node.
+      const STEPS = [
+        {
+          title: "Overview & Tools",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Overview & Tools"),
+              h(
+                "p",
+                { className: "lede" },
+                "This is a simple op-amp distortion using one half of a TL072. Diodes in the feedback loop produce a smooth Tube-Screamer-style soft clip. The build is simple but order matters — do the heat-sensitive parts last."
+              ),
+              h("h3", null, "Tools"),
+              h(
+                "ul",
+                null,
+                h("li", null, "Soldering iron (15-30W, fine tip — 1mm or smaller)"),
+                h("li", null, "60/40 rosin-core solder, 0.6 - 0.8mm"),
+                h("li", null, "Side cutters / flush cutters"),
+                h("li", null, "Wire strippers"),
+                h("li", null, "Multimeter (continuity + DC volts)"),
+                h("li", null, "Hookup wire — solid 22 AWG is convenient"),
+                h("li", null, "Tweezers and helping hands (optional but nice)")
+              ),
+              h("h3", null, "Workflow strategy"),
+              h(
+                "ol",
+                null,
+                h("li", null, "Solder lowest-profile parts first (resistors, diodes), tallest last (electrolytics, sockets, jacks)."),
+                h("li", null, "Install the IC socket but ", h("strong", null, "do not insert the TL072 yet"), ". Heat damages op-amps."),
+                h("li", null, "Off-board parts (pots, switch, jacks, LED) get wired with hookup wire after the board is fully built and tested."),
+                h(
+                  "li",
+                  null,
+                  "Open the ",
+                  h("strong", null, "PCB"),
+                  ", ",
+                  h("strong", null, "Schematic"),
+                  ", and ",
+                  h("strong", null, "3D"),
+                  " tabs in this viewer for component placement and orientation reference."
+                )
+              ),
+              h(
+                "div",
+                { className: "callout warn" },
+                h("strong", null, "Polarity matters on three component types:"),
+                "diodes (cathode = banded end), electrolytic capacitors (long lead = +, stripe = -), and the LED (long lead = +). Reverse them and the circuit will not work or could be damaged."
+              )
+            ),
+        },
+        {
+          title: "Verify parts",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Verify your parts"),
+              h(
+                "p",
+                { className: "lede" },
+                "Lay every part out and confirm against the BOM before you cut a single lead. Catching a wrong-value resistor now is cheap; catching it after assembly is painful."
+              ),
+              h("h3", null, "Resistors (count and verify)"),
+              h(
+                "div",
+                { className: "partlist" },
+                h(
+                  "div",
+                  { className: "row head" },
+                  h("span", null, "Ref"),
+                  h("span", null, "Value"),
+                  h("span", null, "Qty")
+                ),
+                [
+                  ["R1, R2", "10kΩ — Vref divider", "2"],
+                  ["R3", "1MΩ — input bias (added)", "1"],
+                  ["R4", "10kΩ — gain floor", "1"],
+                  ["R5", "10kΩ — LED current limit", "1"],
+                ].map((r, i) =>
+                  h(
+                    "div",
+                    { className: "row", key: i },
+                    h("span", { className: "ref" }, r[0]),
+                    h("span", null, r[1]),
+                    h("span", null, r[2])
+                  )
+                )
+              ),
+              h(
+                "p",
+                null,
+                "Color codes for 10kΩ (4-band, 5%): brown-black-orange-gold. For 1MΩ: brown-black-green-gold. With a 0.1% metal-film 10k you may see a 5-band code: brown-black-black-red-brown."
+              ),
+              h("h3", null, "Capacitors"),
+              h(
+                "div",
+                { className: "partlist" },
+                h(
+                  "div",
+                  { className: "row head" },
+                  h("span", null, "Ref"),
+                  h("span", null, "Value"),
+                  h("span", null, "Qty")
+                ),
+                [
+                  ["C1", "100uF electrolytic (PSU bulk) — POLARIZED", "1"],
+                  ["C2", "10uF electrolytic (Vref filter) — POLARIZED", "1"],
+                  ["C3, C5, C6", "100nF film", "3"],
+                  ["C4", "220nF film (input coupling)", "1"],
+                  ["C7", "62pF ceramic disc", "1"],
+                ].map((r, i) =>
+                  h(
+                    "div",
+                    { className: "row", key: i },
+                    h("span", { className: "ref" }, r[0]),
+                    h("span", null, r[1]),
+                    h("span", null, r[2])
+                  )
+                )
+              ),
+              h("h3", null, "Active and other parts"),
+              h(
+                "div",
+                { className: "partlist" },
+                h(
+                  "div",
+                  { className: "row head" },
+                  h("span", null, "Ref"),
+                  h("span", null, "Value"),
+                  h("span", null, "Qty")
+                ),
+                [
+                  ["U1", "TL072 dual op-amp + 8-pin DIP socket", "1"],
+                  ["D1, D2", "1N4148 (added one to your cart)", "2"],
+                  ["LED1", "3 or 5mm red LED (added)", "1"],
+                  ["RV1", "500kΩ linear pot (Drive)", "1"],
+                  ["RV3", "100kΩ linear pot (Volume)", "1"],
+                  ["SW1", "3PDT footswitch", "1"],
+                  ["J_IN, J_OUT", "1/4\" mono jacks", "2"],
+                  ["J_POWER", "9V battery snap", "1"],
+                ].map((r, i) =>
+                  h(
+                    "div",
+                    { className: "row", key: i },
+                    h("span", { className: "ref" }, r[0]),
+                    h("span", null, r[1]),
+                    h("span", null, r[2])
+                  )
+                )
+              ),
+              h(
+                "div",
+                { className: "callout" },
+                h("strong", null, "Identify polarity before installing:"),
+                "Bend electrolytic cap leads slightly so you remember which is +. Hold the LED up to a light — the larger flag inside is the cathode (-)."
+              )
+            ),
+        },
+        {
+          title: "Plan the perfboard",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Plan the perfboard"),
+              h(
+                "p",
+                { className: "lede" },
+                "You're using the 93×55mm prototyping board (A-5461). Treat the PCB tab in this viewer as the layout reference — your perfboard will mirror it."
+              ),
+              h("h3", null, "Orientation"),
+              h(
+                "ol",
+                null,
+                h("li", null, "Place the perfboard with its long edges horizontal (93mm horizontal, 55mm vertical)."),
+                h("li", null, "Top edge (long edge furthest from you) = power section: battery snap, C1, C3, R1, R2, C2."),
+                h("li", null, "Center = TL072 socket."),
+                h("li", null, "Left side = input section: C4 input coupling cap, R3 input bias."),
+                h("li", null, "Right side = output section: C6 output coupling, RV3 volume."),
+                h("li", null, "Bottom edge = jacks and 3PDT footswitch wiring pads.")
+              ),
+              h("h3", null, "Power and ground rails"),
+              h(
+                "p",
+                null,
+                "On perfboard the easiest method is to dedicate two horizontal rows: one for ",
+                h("code", null, "VCC"),
+                " (+9V) along the top, one for ",
+                h("code", null, "GND"),
+                " just below it. Run a bare wire across each row, soldered every few holes. Component power pins drop into the closest rail."
+              ),
+              h(
+                "div",
+                { className: "callout" },
+                h("strong", null, "Vref is the third critical net."),
+                "Vref (4.5V mid-rail) shows up at six places (R1/R2 junction, C2, R3, C5, U1 pin 5, RV3 pin 1). Plan a short Vref bus wire across the middle of the board so all six can tap it."
+              ),
+              h("h3", null, "Reference"),
+              h(
+                "p",
+                null,
+                "Switch to the ",
+                h("strong", null, "PCB"),
+                " tab now and look at where each component is placed. The autorouter has already worked out a placement that minimises trace crossings — copy that layout onto the perfboard and you'll have a clean build."
+              )
+            ),
+        },
+        {
+          title: "Solder the IC socket",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Step 1 — IC socket"),
+              h(
+                "p",
+                { className: "lede" },
+                "The TL072 socket goes in first. It's the lowest-profile component and locks in the orientation of every signal pin."
+              ),
+              h("h3", null, "Steps"),
+              h(Checklist, {
+                id: "ic-socket",
+                items: [
+                  "Find the notch on one end of the 8-pin DIP socket — that's the pin 1 / pin 8 end.",
+                  "Place the socket in the centre of the board with the notch pointing LEFT (matching U1 in the PCB tab).",
+                  "Bend two opposite-corner pins (pin 1 and pin 5) outward slightly so the socket can't fall out when you flip the board.",
+                  "Flip the board and solder pin 1 first. Reflow if needed to get the socket flat against the board.",
+                  "Solder pin 5 next, then the remaining six pins. Aim for shiny conical fillets, not blobs.",
+                  "Visually check: no solder bridges between adjacent pins.",
+                ],
+              }),
+              h(
+                "div",
+                { className: "callout warn" },
+                h("strong", null, "Do not insert the TL072 chip yet."),
+                "JFET-input op-amps are heat- and ESD-sensitive. The chip goes in at the very end, after every solder joint is done."
+              )
+            ),
+        },
+        {
+          title: "Resistors",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Step 2 — Resistors"),
+              h(
+                "p",
+                { className: "lede" },
+                "Five resistors. They're not polarized, so orientation doesn't matter electrically — but install them all in the same direction so the colour bands read left-to-right. It makes debugging much easier later."
+              ),
+              h("h3", null, "Install each in order"),
+              h(Checklist, {
+                id: "resistors",
+                items: [
+                  "R1 (10k) — top of board, between VCC rail and Vref bus.",
+                  "R2 (10k) — directly to the right of R1, between Vref bus and GND rail.",
+                  "R3 (1M) — left side of the board, between the input cap (C4) and the Vref bus. This is the new one you bought.",
+                  "R4 (10k) — between op-amp pin 2 (inverting input) and the gain bass cap C5. Sets minimum gain.",
+                  "R5 (10k) — bottom-left, between VCC rail and the LED anode.",
+                ],
+              }),
+              h("h3", null, "Technique"),
+              h(
+                "ol",
+                null,
+                h("li", null, "Bend the leads to match the hole spacing (~10mm pitch in the PCB layout)."),
+                h("li", null, "Push leads through the perfboard, bend slightly outward to hold while you solder."),
+                h("li", null, "Heat the joint for ~1 second, feed solder into the joint (not the iron tip), pull solder away first, then iron."),
+                h("li", null, "Cut excess leads flush with the back of the board.")
+              ),
+              h(
+                "div",
+                { className: "callout" },
+                h("strong", null, "Verify with the multimeter."),
+                "Before moving on, set the meter to resistance and measure each one directly across its body. 10k should read 9.5 - 10.5kΩ, 1M should read 0.95 - 1.05MΩ. Catching a swap now saves an hour later."
+              )
+            ),
+        },
+        {
+          title: "Diodes (clipping)",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Step 3 — Clipping diodes"),
+              h(
+                "p",
+                { className: "lede" },
+                "D1 and D2 are the soft-clipping pair. They go anti-parallel (one in each direction) across the feedback loop. This is the part of the circuit that actually creates the distortion sound — install carefully."
+              ),
+              h("h3", null, "Identify the cathode"),
+              h(
+                "p",
+                null,
+                "On a 1N4148 the ",
+                h("strong", null, "cathode"),
+                " is marked with a black band on the body. Anode = unbanded end. Conventional current flows from anode to cathode (in the direction the schematic arrow points)."
+              ),
+              h("h3", null, "Orientation"),
+              h(Checklist, {
+                id: "diodes",
+                items: [
+                  "D1 — anode toward op-amp output (pin 1), cathode (banded end) toward op-amp inverting input (pin 2).",
+                  "D2 — opposite of D1: anode toward pin 2, cathode (banded end) toward pin 1.",
+                  "Cross-check on the Schematic tab: D1 arrow points up, D2 points down. They form the anti-parallel pair.",
+                  "Bend leads to fit the through-holes between op-amp output and pin 2. Keep them low to the board.",
+                  "Solder one lead, check the orientation against the schematic again, then solder the other.",
+                  "Trim leads flush.",
+                ],
+              }),
+              h(
+                "div",
+                { className: "callout warn" },
+                h("strong", null, "If both diodes are installed the same way around, the circuit will not clip on negative half-cycles and will sound thin and asymmetric — or might rail the op-amp."),
+                "Verify with a multimeter in diode-test mode before powering up: probe each diode and confirm the band marks the cathode on each one. Then confirm they point in opposite directions on the board."
+              )
+            ),
+        },
+        {
+          title: "Film capacitors",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Step 4 — Film and ceramic capacitors"),
+              h(
+                "p",
+                { className: "lede" },
+                "Film and ceramic caps are non-polarized. Install in any orientation. Bend leads to fit the perfboard hole spacing (5.08mm pitch)."
+              ),
+              h("h3", null, "Install"),
+              h(Checklist, {
+                id: "film-caps",
+                items: [
+                  "C3 (100nF) — power supply HF bypass, near the top of the board between VCC and GND.",
+                  "C4 (220nF) — input coupling, between the FX input (post-3PDT) and INPUT_BIASED node.",
+                  "C5 (100nF) — gain bass cap, between R4 and the Vref bus.",
+                  "C6 (100nF) — output coupling, between op-amp output (pin 1) and the volume pot input.",
+                  "C7 (62pF ceramic disc) — HF rolloff. Goes across the feedback loop, between op-amp pin 1 and pin 2. Solder this close to the op-amp socket.",
+                ],
+              }),
+              h(
+                "p",
+                null,
+                "C7 is small and fragile — its leads are thin. Don't yank or flex too hard. Set it close to the socket so the feedback loop is short, which improves stability."
+              )
+            ),
+        },
+        {
+          title: "Electrolytic capacitors",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Step 5 — Electrolytic capacitors"),
+              h(
+                "p",
+                { className: "lede" },
+                "Polarity matters. Reverse an electrolytic on a 9V supply and it will get hot, vent, and possibly pop within seconds."
+              ),
+              h("h3", null, "Identifying polarity"),
+              h(
+                "ul",
+                null,
+                h("li", null, h("strong", null, "Long lead = positive (+)"), " — connects to the more-positive net."),
+                h("li", null, h("strong", null, "Short lead = negative (-)"), " — usually marked with a stripe and a minus sign on the can side."),
+                h("li", null, "Polymer aluminium caps (the A-8061/A-8062) follow the same convention.")
+              ),
+              h("h3", null, "Install"),
+              h(Checklist, {
+                id: "electro-caps",
+                items: [
+                  "C1 (100uF) — across the power supply. + lead to VCC, - lead to GND. This is the biggest cap; place it nearest the battery snap.",
+                  "C2 (10uF) — Vref filter. + lead to Vref bus, - lead to GND. Place it near the R1/R2 junction.",
+                  "Double-check polarity before flipping the board to solder.",
+                  "Solder, trim leads flush.",
+                  "Verify with the multimeter: continuity check from C1+ pad to VCC rail, and C1- pad to GND rail.",
+                ],
+              })
+            ),
+        },
+        {
+          title: "Off-board: jacks, switch, pots, LED",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Step 6 — Off-board components"),
+              h(
+                "p",
+                { className: "lede" },
+                "The pots, footswitch, jacks, LED, and battery snap mount to the enclosure (or perfboard edges) and connect to the PCB pads with hookup wire. Cut wires long enough to allow easy enclosure assembly — strip ~5mm at each end."
+              ),
+              h("h3", null, "Drive pot — RV1 (500kΩ linear)"),
+              h(
+                "ul",
+                null,
+                h("li", null, h("code", null, "Pin 3 (CW end)"), " → op-amp output (CLIP_OUT / pin 1)"),
+                h("li", null, h("code", null, "Pin 1 (CCW end) and Pin 2 (wiper) tied together"), " → op-amp inverting input (pin 2)")
+              ),
+              h(
+                "p",
+                null,
+                "Tying pin 1 to the wiper makes the pot behave as a reliable variable resistor — even if the wiper momentarily lifts off the track, the resistance is bounded. Twist the two wires together before soldering."
+              ),
+              h("h3", null, "Volume pot — RV3 (100kΩ linear)"),
+              h(
+                "ul",
+                null,
+                h("li", null, h("code", null, "Pin 1 (CCW)"), " → GND"),
+                h("li", null, h("code", null, "Pin 3 (CW)"), " → output coupling cap C6 output"),
+                h("li", null, h("code", null, "Pin 2 (wiper)"), " → 3PDT pin 4 (FX OUT)")
+              ),
+              h("h3", null, "3PDT true-bypass switch — SW1"),
+              h(
+                "p",
+                null,
+                "Looking at the switch from the bottom (lugs facing you), with the actuator hinge horizontal, the lugs are arranged in a 3×3 grid. The wiring is:"
+              ),
+              h(
+                "div",
+                { className: "partlist" },
+                h(
+                  "div",
+                  { className: "row head" },
+                  h("span", null, "Pin"),
+                  h("span", null, "Connect to"),
+                  h("span", null, "Net")
+                ),
+                [
+                  ["1", "PCB FX_INPUT pad", "FX_INPUT"],
+                  ["2", "Input jack tip lug", "JACK_INPUT_TIP"],
+                  ["3", "Pin 6 (jumper wire)", "BYPASS_LINK"],
+                  ["4", "RV3 wiper", "FX_OUTPUT"],
+                  ["5", "Output jack tip lug", "JACK_OUTPUT_TIP"],
+                  ["6", "Pin 3 (jumper wire)", "BYPASS_LINK"],
+                  ["7", "GND (battery negative)", "GND"],
+                  ["8", "LED cathode (short lead)", "LED_CATHODE"],
+                  ["9", "leave open", "—"],
+                ].map((r, i) =>
+                  h(
+                    "div",
+                    { className: "row", key: i },
+                    h("span", { className: "ref" }, r[0]),
+                    h("span", null, r[1]),
+                    h("span", null, r[2])
+                  )
+                )
+              ),
+              h("h3", null, "1/4-inch jacks"),
+              h(
+                "ul",
+                null,
+                h("li", null, h("strong", null, "Input jack J_IN"), " — tip lug to 3PDT pin 2, sleeve lug to GND."),
+                h("li", null, h("strong", null, "Output jack J_OUT"), " — tip lug to 3PDT pin 5, sleeve lug to GND.")
+              ),
+              h("h3", null, "LED"),
+              h(
+                "ul",
+                null,
+                h("li", null, "Long lead (anode, +) → R5 output (LED_ANODE on PCB)."),
+                h("li", null, "Short lead (cathode, -) → 3PDT pin 8.")
+              ),
+              h("h3", null, "Battery snap"),
+              h(
+                "ul",
+                null,
+                h("li", null, h("strong", null, "Red wire"), " (+9V) → 3PDT pin… wait. To get true ‘power-only-when-plugged-in’ behaviour you'd need a stereo input jack. With a mono jack we keep it simple: red wire goes directly to the VCC pad on the board."),
+                h("li", null, h("strong", null, "Black wire"), " (GND) → GND pad on the board.")
+              ),
+              h(
+                "div",
+                { className: "callout warn" },
+                h("strong", null, "Battery will drain when plugged in."),
+                "Without a switching jack, the battery is connected as long as the snap is on. Either unsnap the battery between sessions or upgrade to a stereo input jack later (sleeve = ground when a TS plug is inserted, opens when unplugged)."
+              )
+            ),
+        },
+        {
+          title: "Powered checks (no chip yet)",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Step 7 — Powered checks (chip still out!)"),
+              h(
+                "p",
+                { className: "lede" },
+                "Before you insert the TL072, apply 9V and confirm the supply rails are correct. If anything is wrong here, the chip would otherwise be the first casualty."
+              ),
+              h(Checklist, {
+                id: "power-check",
+                items: [
+                  "TL072 socket is empty. Confirm visually.",
+                  "Connect a fresh 9V battery via the snap.",
+                  "Multimeter on DC volts (20V range). Black probe to GND rail.",
+                  "Probe TL072 socket pin 8 (V+). Should read +9V (or thereabouts — fresh batteries read 9.4 - 9.6V).",
+                  "Probe TL072 socket pin 4 (V-). Should read 0V.",
+                  "Probe TL072 socket pin 3 (IN+ A). Should read ~4.5V (Vref).",
+                  "Probe TL072 socket pin 5 (IN+ B). Should also read ~4.5V (Vref). If it doesn't, you may have miswired the unused-half buffer.",
+                  "Continuity-check VCC to GND. Should NOT beep. If it beeps, you have a short — disconnect the battery immediately and find it before powering again.",
+                ],
+              }),
+              h(
+                "div",
+                { className: "callout warn" },
+                h("strong", null, "If anything is off:"),
+                "(a) supply not 9V → check battery snap polarity. (b) Vref not 4.5V → check R1/R2 are correct values and connected. (c) any pin reads negative → wiring error around the socket; flip the orientation."
+              )
+            ),
+        },
+        {
+          title: "Insert TL072 and final test",
+          render: () =>
+            h(
+              "div",
+              null,
+              h("h2", null, "Step 8 — Insert chip, plug in, listen"),
+              h(
+                "p",
+                { className: "lede" },
+                "Last steps. Disconnect the battery before inserting the chip — never insert an IC on a live socket."
+              ),
+              h(Checklist, {
+                id: "final-test",
+                items: [
+                  "Disconnect the battery.",
+                  "Take the TL072 out of its anti-static foam. Touch a grounded surface first to discharge static.",
+                  "Identify pin 1: small dot or notch at one end of the chip body. Pin 1 should align with the pin-1 corner of the socket (the notched corner, same end the socket notch faces).",
+                  "Lay the chip across the socket. The legs are usually splayed outward — gently bend them inward against a flat surface so they're parallel and slot in cleanly.",
+                  "Press the chip evenly into the socket. Both rows should seat fully.",
+                  "Reconnect the battery.",
+                  "Plug a guitar into J_IN with a cable; plug J_OUT into your amp at low volume.",
+                  "Without stomping the footswitch: you should hear a clean (bypassed) signal. If not, check the 3PDT bypass-link wiring (pins 3 and 6 jumpered, pin 2 to 5 path).",
+                  "Stomp the footswitch. The LED should light up. You should now hear distortion.",
+                  "Sweep the Drive pot: at minimum the signal is barely distorted; at maximum it's heavily clipped.",
+                  "Sweep the Volume pot: should attenuate to silence at one extreme and full output at the other.",
+                ],
+              }),
+              h("h3", null, "Troubleshooting"),
+              h(
+                "ul",
+                null,
+                h(
+                  "li",
+                  null,
+                  h("strong", null, "No sound either bypassed or engaged: "),
+                  "broken signal path. Check input jack tip continuity through to output jack tip when bypassed."
+                ),
+                h(
+                  "li",
+                  null,
+                  h("strong", null, "Bypassed works, engaged is silent: "),
+                  "fault is between 3PDT pin 1 and 3PDT pin 4 — i.e. the FX path. Check the chip seating, supply rails again, and C4/C6 coupling caps."
+                ),
+                h(
+                  "li",
+                  null,
+                  h("strong", null, "Loud hum: "),
+                  "GND is broken or routed inefficiently. Make sure all GND points (jack sleeves, R2 bottom, C1-, C2-, RV3 pin 1, 3PDT pin 7, battery -) all connect to one common point."
+                ),
+                h(
+                  "li",
+                  null,
+                  h("strong", null, "Distortion is always max regardless of Drive: "),
+                  "RV1 wiring swap. Pin 3 should be at the op-amp output, pin 1+wiper at the inverting input."
+                ),
+                h(
+                  "li",
+                  null,
+                  h("strong", null, "Output is very quiet even at full Volume: "),
+                  "RV3 wiring swap. Pin 1 = GND, pin 3 = signal, pin 2 = output."
+                ),
+                h(
+                  "li",
+                  null,
+                  h("strong", null, "LED stays off when engaged: "),
+                  "polarity reversed, or 3PDT pin 7 not grounded, or R5 missing/open."
+                ),
+                h(
+                  "li",
+                  null,
+                  h("strong", null, "LED is dim: "),
+                  "expected — R5 = 10k draws ~0.6mA. If you want it brighter, swap to a 4.7k or 2.2k limit resistor."
+                )
+              ),
+              h(
+                "div",
+                { className: "callout" },
+                h("strong", null, "If everything works:"),
+                "tighten the pot nuts, fit knobs, screw the enclosure shut, and you're done. Tag the date on the back so future-you remembers when you built it."
+              )
+            ),
+        },
+      ]
+
+      function AssemblyGuide() {
+        const [step, setStep] = useState(() => {
+          const s = parseInt(localStorage.getItem("guide:step") || "0", 10)
+          return Number.isFinite(s) && s >= 0 && s < STEPS.length ? s : 0
+        })
+        const [done, setDone] = useState(() => {
+          try {
+            return JSON.parse(localStorage.getItem("guide:done") || "{}")
+          } catch {
+            return {}
+          }
+        })
+        const setStepAndPersist = (i) => {
+          setStep(i)
+          try {
+            localStorage.setItem("guide:step", String(i))
+          } catch {}
+        }
+        const markDoneAndAdvance = () => {
+          const next = { ...done, [step]: true }
+          setDone(next)
+          try {
+            localStorage.setItem("guide:done", JSON.stringify(next))
+          } catch {}
+          if (step < STEPS.length - 1) setStepAndPersist(step + 1)
+        }
+        const current = STEPS[step]
+        return h(
+          "div",
+          { className: "guide" },
+          h(
+            "div",
+            { className: "stepnav" },
+            STEPS.map((s, i) =>
+              h(
+                "button",
+                {
+                  key: i,
+                  className: [
+                    i === step ? "active" : "",
+                    done[i] ? "done" : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" "),
+                  onClick: () => setStepAndPersist(i),
+                },
+                h("span", { className: "step-num" }, done[i] ? "✓" : i + 1),
+                h("span", null, s.title)
+              )
+            )
+          ),
+          h(
+            "div",
+            { className: "stepbody" },
+            h(
+              "div",
+              { className: "container" },
+              current.render(),
+              h(
+                "div",
+                { className: "footernav" },
+                h(
+                  "button",
+                  {
+                    onClick: () => setStepAndPersist(step - 1),
+                    disabled: step === 0,
+                  },
+                  "← Previous"
+                ),
+                h(
+                  "button",
+                  {
+                    className: "primary",
+                    onClick: markDoneAndAdvance,
+                  },
+                  step === STEPS.length - 1
+                    ? "Mark complete ✓"
+                    : "Mark complete & next →"
+                )
+              )
+            )
+          )
+        )
+      }
+
+      function App() {
+        const [active, setActive] = useState("pcb")
+        return h(
+          "div",
+          { className: "app" },
+          h(
+            "div",
+            { className: "tabbar" },
+            h("div", { className: "title" }, "Simple Distortion Pedal"),
+            ...VIEW_TABS.map((t) =>
+              h(
+                "button",
+                {
+                  key: t.id,
+                  className: "tab" + (active === t.id ? " active" : ""),
+                  onClick: () => setActive(t.id),
+                },
+                t.label
+              )
+            ),
+            h(
+              "button",
+              {
+                className: "tab" + (active === "assembly" ? " active" : ""),
+                onClick: () => setActive("assembly"),
+              },
+              "Assembly Guide"
+            )
+          ),
+          h(
+            "div",
+            { className: "panel" },
+            active === "assembly"
+              ? h(AssemblyGuide)
+              : h("iframe", {
+                  // Use a key to force-refresh the iframe when the tab changes,
+                  // which avoids re-running the heavy standalone bundle inside.
+                  key: active,
+                  src: "circuit.html?tab=" + active,
+                  title: active,
+                })
+          )
+        )
+      }
+
+      createRoot(document.getElementById("root")).render(h(App))
+    </script>
+  </body>
+</html>

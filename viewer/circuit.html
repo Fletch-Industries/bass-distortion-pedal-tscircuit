@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tscircuit view</title>
+    <style>
+      html,
+      body,
+      #root {
+        margin: 0;
+        height: 100%;
+        background: #fff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+      }
+      /* Hide the runframe header and tab strip since this iframe shows a single view */
+      .rf-tabs-list,
+      [role="tablist"] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div style="padding: 16px; color: #888">Loading view&hellip;</div>
+    </div>
+    <script>
+      const params = new URLSearchParams(location.search)
+      const tab = params.get("tab") || "pcb"
+
+      fetch("../dist/index/circuit.json", { cache: "no-store" })
+        .then((r) => {
+          if (!r.ok) throw new Error("circuit.json not found — run `npm run build:circuit`")
+          return r.json()
+        })
+        .then((circuitJson) => {
+          window.CIRCUIT_JSON = circuitJson
+          window.CIRCUIT_JSON_PREVIEW_PROPS = {
+            defaultActiveTab: tab,
+            defaultTab: tab,
+            availableTabs: [tab],
+            showRightHeaderContent: false,
+            autoRotate3dViewerDisabled: true,
+          }
+          const s = document.createElement("script")
+          s.src = "../node_modules/@tscircuit/runframe/dist/standalone-preview.min.js"
+          s.onerror = () => {
+            document.getElementById("root").innerHTML =
+              '<div style="padding:16px;color:#b91c1c">Could not load the tscircuit preview bundle. Run <code>npm install</code>.</div>'
+          }
+          document.body.appendChild(s)
+        })
+        .catch((err) => {
+          document.getElementById("root").innerHTML =
+            '<div style="padding:16px;color:#b91c1c">' +
+            String(err.message || err) +
+            "</div>"
+        })
+    </script>
+  </body>
+</html>

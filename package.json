@@ -1,0 +1,29 @@
+{
+  "name": "bass-distortion-pedal-tscircuit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node scripts/patch-circuit-json-ms-export.mjs",
+    "dev": "tscircuit-cli dev index.tsx",
+    "check": "tscircuit-cli check netlist index.tsx && tscircuit-cli check placement index.tsx",
+    "build:circuit": "tscircuit-cli build index.tsx",
+    "typecheck": "tsc --noEmit",
+    "guide": "npm run build:circuit && node scripts/serve-guide.mjs"
+  },
+  "dependencies": {
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js-darwin-arm64": "^2.6.2",
+    "@rollup/rollup-darwin-arm64": "^4.60.3",
+    "@tscircuit/cli": "^0.1.1344",
+    "@tscircuit/core": "^0.0.1220",
+    "@tscircuit/eval": "^0.0.816",
+    "@tscircuit/props": "^0.0.522",
+    "@types/react": "^19.1.12",
+    "@types/react-dom": "^19.1.9",
+    "typescript": "^5.9.2"
+  }
+}
