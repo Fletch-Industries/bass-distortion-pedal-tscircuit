@@ -492,51 +492,87 @@
             ),
         },
         {
-          title: "Plan the perfboard",
+          title: "Plan & install power buses",
           render: () =>
             h(
               "div",
               null,
-              h("h2", null, "Plan the perfboard"),
+              h("h2", null, "Plan the perfboard & install three power buses"),
               h(
                 "p",
                 { className: "lede" },
-                "You're using the 93×55mm prototyping board (A-5461). Treat the PCB tab in this viewer as the layout reference — your perfboard will mirror it."
+                "Before any components go in, install three horizontal bus wires across the back of the perfboard: ",
+                h("strong", null, "+9V"),
+                ", ",
+                h("strong", null, "GND"),
+                ", and ",
+                h("strong", null, "Vref"),
+                ". Once these are in, every later step can say things like “insert this leg into the +9V bus” without ambiguity."
               ),
               h("h3", null, "Orientation"),
               h(
                 "ol",
                 null,
-                h("li", null, "Place the perfboard with its long edges horizontal (93mm horizontal, 55mm vertical)."),
-                h("li", null, "Top edge (long edge furthest from you) = power section: battery snap, C1, C3, R1, R2, C2."),
-                h("li", null, "Center = TL072 socket."),
-                h("li", null, "Left side = input section: C4 input coupling cap, R3 input bias."),
-                h("li", null, "Right side = output section: C6 output coupling, RV3 volume."),
-                h("li", null, "Bottom edge = jacks and 3PDT footswitch wiring pads.")
+                h("li", null, "Lay the 93×55mm perfboard flat with the 93mm edges running left to right (long axis horizontal)."),
+                h("li", null, "Mark the top-left corner of the front (component) side with a Sharpie dot. Every instruction in this guide assumes that orientation."),
+                h("li", null, "The board has roughly 36 columns × 21 rows of holes at 2.54mm pitch."),
+                h("li", null, "Mental zones: top edge = power section, centre = TL072 socket, left side = input section, right side = output section, bottom edge = jacks + 3PDT switch.")
               ),
-              h("h3", null, "Power and ground rails"),
+              h("h3", null, "Materials for the buses"),
               h(
-                "p",
+                "ul",
                 null,
-                "On perfboard the easiest method is to dedicate two horizontal rows: one for ",
-                h("code", null, "VCC"),
-                " (+9V) along the top, one for ",
-                h("code", null, "GND"),
-                " just below it. Run a bare wire across each row, soldered every few holes. Component power pins drop into the closest rail."
+                h("li", null, "Three pieces of bare 22 AWG solid wire, each ~95mm long. Cut-off resistor leads soldered together work too."),
+                h("li", null, "If you don't have bare wire, strip the insulation off solid hookup wire.")
               ),
+              h("h3", null, "Install the +9V bus"),
+              h(Checklist, {
+                id: "bus-vcc",
+                items: [
+                  "Pick up one 95mm bare-wire piece. This will become the +9V bus.",
+                  "From the front of the board, push one end of the wire down through the hole at row 2 (second row from the top), column 1 (leftmost column).",
+                  "Bend the wire flat against the back of the board, lying horizontally along row 2.",
+                  "Push the other end up through the hole at row 2, column 36 (rightmost column).",
+                  "Tack-solder both end holes from the back. The wire should now be taut along row 2.",
+                  "Add 4–5 intermediate solder tacks along the wire (every ~6 holes) — these anchor it and make later component connections easier.",
+                  "Verify: meter on continuity, probe the two ends — should beep.",
+                ],
+              }),
+              h("h3", null, "Install the GND bus"),
+              h(Checklist, {
+                id: "bus-gnd",
+                items: [
+                  "Pick the second bare-wire piece.",
+                  "Same procedure, but on row 4 (skipping one empty row between +9V and GND so you have soldering room).",
+                  "Verify: continuity end-to-end on row 4. AND continuity check between row 2 and row 4 — should NOT beep. If it beeps, you have a short between buses; rework before continuing.",
+                ],
+              }),
+              h("h3", null, "Install the Vref bus"),
+              h(Checklist, {
+                id: "bus-vref",
+                items: [
+                  "Pick the third bare-wire piece.",
+                  "Same procedure on row 11 (roughly mid-board, well clear of where the IC socket will go).",
+                  "Verify: continuity end-to-end on row 11. AND no continuity to either row 2 or row 4.",
+                ],
+              }),
               h(
                 "div",
                 { className: "callout" },
-                h("strong", null, "Vref is the third critical net."),
-                "Vref (4.5V mid-rail) shows up at six places (R1/R2 junction, C2, R3, C5, U1 pin 5, RV3 pin 1). Plan a short Vref bus wire across the middle of the board so all six can tap it."
+                h("strong", null, "Why three buses?"),
+                "Vref (the 4.5V mid-rail) is referenced by six different components in this circuit (R1/R2 junction, C2, R3, C5, U1 pin 5, RV3 pin 1). Pre-installing it as a bus saves running six separate jumper wires later."
               ),
-              h("h3", null, "Reference"),
+              h("h3", null, "Reference views"),
               h(
                 "p",
                 null,
-                "Switch to the ",
+                "Switch between the ",
                 h("strong", null, "PCB"),
-                " tab now and look at where each component is placed. The autorouter has already worked out a placement that minimises trace crossings — copy that layout onto the perfboard and you'll have a clean build."
+                ", ",
+                h("strong", null, "Schematic"),
+                ", and ",
+                h("strong", null, "3D"),
+                " tabs while you work. The PCB tab shows the relative positions; the Schematic confirms which leg connects to what; the 3D view shows the actual physical components."
               )
             ),
         },
@@ -546,29 +582,57 @@
             h(
               "div",
               null,
-              h("h2", null, "Step 1 — IC socket"),
+              h("h2", null, "Step 1 — TL072 socket"),
               h(
                 "p",
                 { className: "lede" },
-                "The TL072 socket goes in first. It's the lowest-profile component and locks in the orientation of every signal pin."
+                "The IC socket is the central landmark of the build. Once it's soldered in, every other component positions itself relative to it."
               ),
-              h("h3", null, "Steps"),
+              h("h3", null, "Pin layout reference (memorise this)"),
+              h(
+                "p",
+                null,
+                "An 8-pin DIP socket has a notch at one end. With the notch pointing ",
+                h("strong", null, "LEFT"),
+                ", looking at the front (top) of the board:"
+              ),
+              h(
+                "ul",
+                null,
+                h("li", null, h("strong", null, "Pin 1"), " = bottom-left of the socket (just inside the notch)."),
+                h("li", null, h("strong", null, "Pins 2, 3, 4"), " walk to the right along the bottom row."),
+                h("li", null, h("strong", null, "Pin 5"), " = bottom-right wait — pin 5 is ", h("strong", null, "top"), "-right. After pin 4, the numbering jumps to the top row at the right end."),
+                h("li", null, h("strong", null, "Pins 5, 6, 7, 8"), " walk back to the left along the top row."),
+                h("li", null, h("strong", null, "Pin 8"), " = top-left, directly above pin 1.")
+              ),
+              h("h3", null, "Get the part"),
+              h(
+                "ul",
+                null,
+                h("li", null, "1× 8-pin DIP socket (cart SKU A-001).")
+              ),
+              h("h3", null, "Install"),
               h(Checklist, {
                 id: "ic-socket",
                 items: [
-                  "Find the notch on one end of the 8-pin DIP socket — that's the pin 1 / pin 8 end.",
-                  "Place the socket in the centre of the board with the notch pointing LEFT (matching U1 in the PCB tab).",
-                  "Bend two opposite-corner pins (pin 1 and pin 5) outward slightly so the socket can't fall out when you flip the board.",
-                  "Flip the board and solder pin 1 first. Reflow if needed to get the socket flat against the board.",
-                  "Solder pin 5 next, then the remaining six pins. Aim for shiny conical fillets, not blobs.",
-                  "Visually check: no solder bridges between adjacent pins.",
+                  "Pick up the socket. Find the notch on one end.",
+                  "From the front of the board, push the socket down into the perfboard so it sits centred on the board, with the notch pointing LEFT. The four bottom pins should land on row 12; the four top pins on row 9. The socket spans columns 17 (pin 1 / pin 8) through 20 (pin 4 / pin 5).",
+                  "All eight pins should poke through to the back. The socket body should sit flat against the front of the board.",
+                  "Flip the board over (back side facing you).",
+                  "Bend pin 1 outward by about 30°. Bend pin 5 (diagonally opposite corner) outward by about 30°. The socket is now mechanically held in place against the front of the board.",
+                  "Heat the iron (~330°C / 625°F for leaded solder). Touch the iron tip to pin 1 where the lead meets the board, AND simultaneously touch a piece of solder to the OPPOSITE side of the lead.",
+                  "Wait 1–2 seconds. Solder will flow around the lead and form a small shiny cone.",
+                  "Pull the solder away first, THEN the iron.",
+                  "Solder pin 5 (the diagonal corner) next.",
+                  "Solder the remaining six pins in any order.",
+                  "Visual check: each joint shiny and conical, no solder bridges between adjacent pins. If a joint looks dull and lumpy, reflow it (touch the iron back to it for a second to remelt).",
                 ],
               }),
               h(
                 "div",
                 { className: "callout warn" },
-                h("strong", null, "Do not insert the TL072 chip yet."),
-                "JFET-input op-amps are heat- and ESD-sensitive. The chip goes in at the very end, after every solder joint is done."
+                h("strong", null, "Do NOT insert the TL072 chip yet. "),
+                "JFET-input op-amps are heat-sensitive and ESD-sensitive. The chip goes in last, after the board has passed power-on checks with the socket empty."
               )
             ),
         },
@@ -578,37 +642,147 @@
             h(
               "div",
               null,
-              h("h2", null, "Step 2 — Resistors"),
+              h("h2", null, "Step 2 — Resistors (5 of them)"),
               h(
                 "p",
                 { className: "lede" },
-                "Five resistors. They're not polarized, so orientation doesn't matter electrically — but install them all in the same direction so the colour bands read left-to-right. It makes debugging much easier later."
+                "Resistors are not polarized — orientation doesn't matter electrically. But install them all the same way around so colour bands read left-to-right; it makes debugging far easier."
               ),
-              h("h3", null, "Install each in order"),
-              h(Checklist, {
-                id: "resistors",
-                items: [
-                  "R1 (10k) — top of board, between VCC rail and Vref bus.",
-                  "R2 (10k) — directly to the right of R1, between Vref bus and GND rail.",
-                  "R3 (1M) — left side of the board, between the input cap (C4) and the Vref bus. This is the new one you bought.",
-                  "R4 (10k) — between op-amp pin 2 (inverting input) and the gain bass cap C5. Sets minimum gain.",
-                  "R5 (10k) — bottom-left, between VCC rail and the LED anode.",
-                ],
-              }),
-              h("h3", null, "Technique"),
+              h("h3", null, "Universal soldering technique for resistors"),
               h(
                 "ol",
                 null,
-                h("li", null, "Bend the leads to match the hole spacing (~10mm pitch in the PCB layout)."),
-                h("li", null, "Push leads through the perfboard, bend slightly outward to hold while you solder."),
-                h("li", null, "Heat the joint for ~1 second, feed solder into the joint (not the iron tip), pull solder away first, then iron."),
-                h("li", null, "Cut excess leads flush with the back of the board.")
+                h("li", null, "Bend each lead 90° down at the body, leaving ~3mm of straight section between the body and the bend. Leads should now be parallel."),
+                h("li", null, "Push the leads through the chosen holes from the front of the board."),
+                h("li", null, "Flip the board to the back. Bend the leg ends slightly outward (~30°) to hold the resistor against the front."),
+                h("li", null, "Solder both joints (touch iron and solder simultaneously, 1–2 seconds, pull solder away first then the iron)."),
+                h("li", null, "Trim leads flush with the back of the board using flush cutters.")
               ),
+              h("h3", null, "R1 — Vref divider, top half (10k)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "10kΩ resistor. 4-band colour code: ",
+                h("code", null, "brown – black – orange – gold"),
+                ". Or 5-band 1%: ",
+                h("code", null, "brown – black – black – red – brown"),
+                ". Verify with the meter: 9.5–10.5kΩ across the body."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "With R2, forms the voltage divider that creates the Vref midpoint (4.5V)."
+              ),
+              h(Checklist, {
+                id: "r1",
+                items: [
+                  "Get a 10k resistor. Verify colour bands and meter reading.",
+                  "Bend the leads parallel.",
+                  "Insert one leg into the +9V bus (row 2). Anywhere along columns 12–15 works.",
+                  "Insert the other leg into the Vref bus (row 11), in the same column. The body of the resistor will sit on the front of the board, spanning vertically between the two buses.",
+                  "Solder both joints. Trim leads.",
+                ],
+              }),
+              h("h3", null, "R2 — Vref divider, bottom half (10k)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "Same 10kΩ value as R1."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "With R1, forms the divider. R1 + R2 in series across +9V → GND, with the midpoint at Vref."
+              ),
+              h(Checklist, {
+                id: "r2",
+                items: [
+                  "Get a second 10k resistor.",
+                  "Insert one leg into the GND bus (row 4) at around column 18 — just to the right of where R1 sits.",
+                  "Insert the other leg into the Vref bus (row 11) in the same column.",
+                  "Solder both. Trim leads.",
+                  "Verify: probe meter from the +9V bus to the GND bus on a high-resistance scale. Through R1 + R2 you should read about 20kΩ.",
+                ],
+              }),
+              h("h3", null, "R3 — input bias (1MΩ)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "1MΩ resistor. 4-band: ",
+                h("code", null, "brown – black – green – gold"),
+                ". 5-band 1%: ",
+                h("code", null, "brown – black – black – yellow – brown"),
+                ". This is one of the parts you bought new — it was not in your original cart. Verify with meter: 0.95–1.05MΩ."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Holds the op-amp's non-inverting input (IC pin 3) at Vref when no signal is plugged in. Without it the input would float and the op-amp would clip on noise."
+              ),
+              h(Checklist, {
+                id: "r3",
+                items: [
+                  "Get the 1M resistor. Verify with meter.",
+                  "Insert one leg into the Vref bus (row 11), in the input section of the board (around column 8 — to the left of R1/R2).",
+                  "Insert the other leg into a free hole at row 13, column 8. This hole becomes the INPUT_BIASED node — IC pin 3 and the inner leg of C4 will eventually share this column.",
+                  "Solder both. Trim leads.",
+                ],
+              }),
+              h("h3", null, "R4 — gain floor (10k)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "Same 10kΩ value as R1/R2."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Sets the minimum gain of the op-amp. With Drive at maximum, gain ≈ 1 + 500k/R4 = 51×. Smaller R4 = more max gain; larger = less."
+              ),
+              h(Checklist, {
+                id: "r4",
+                items: [
+                  "Get a third 10k resistor.",
+                  "Insert one leg into a free hole right next to IC socket pin 2 (the op-amp's inverting input — bottom row of the socket, second from the left). Bend the resistor leg sideways on the back of the board so it touches the IC pin 2 pad and solder them together — this gives R4 a direct connection to the inverting input.",
+                  "Insert the other leg into a free hole one row above the Vref bus (around row 10). This hole is the GAIN_BASS_NODE — C5 (gain bass cap) will dock its other leg here in the next step.",
+                  "Solder both. Trim leads.",
+                ],
+              }),
+              h("h3", null, "R5 — LED current limit (10k)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "Same 10kΩ value."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Limits the current through LED1 to a safe ~0.6mA when the LED's cathode is grounded by the 3PDT switch. If you want a brighter LED later, swap R5 to 4.7k or 2.2k."
+              ),
+              h(Checklist, {
+                id: "r5",
+                items: [
+                  "Get the fourth 10k resistor.",
+                  "Insert one leg into the +9V bus (row 2) at the far left side of the board (around column 4).",
+                  "Insert the other leg into a free hole below it (around row 5, same column). This hole becomes the LED_ANODE node — a wire from here will eventually run off-board to the LED's long lead.",
+                  "Solder both. Trim leads.",
+                ],
+              }),
               h(
                 "div",
                 { className: "callout" },
-                h("strong", null, "Verify with the multimeter."),
-                "Before moving on, set the meter to resistance and measure each one directly across its body. 10k should read 9.5 - 10.5kΩ, 1M should read 0.95 - 1.05MΩ. Catching a swap now saves an hour later."
+                h("strong", null, "Sanity-check all five before moving on. "),
+                "Meter on resistance, probe across each resistor body. The 1MΩ is easy to mistake for 100kΩ in the wrong light — double-check it."
               )
             ),
         },
@@ -622,33 +796,82 @@
               h(
                 "p",
                 { className: "lede" },
-                "D1 and D2 are the soft-clipping pair. They go anti-parallel (one in each direction) across the feedback loop. This is the part of the circuit that actually creates the distortion sound — install carefully."
+                "D1 and D2 are 1N4148 small-signal silicon diodes. They sit anti-parallel (each pointing the opposite way) inside the op-amp feedback loop. When the op-amp output exceeds about 0.6V relative to the inverting input, one of them conducts and clamps the voltage — that clamp action IS the distortion sound."
               ),
-              h("h3", null, "Identify the cathode"),
+              h("h3", null, "Identify a 1N4148 and find its cathode"),
               h(
                 "p",
                 null,
-                "On a 1N4148 the ",
-                h("strong", null, "cathode"),
-                " is marked with a black band on the body. Anode = unbanded end. Conventional current flows from anode to cathode (in the direction the schematic arrow points)."
+                "Each 1N4148 is a small glass-bodied component (~3.5mm long) with a coloured band at one end. ",
+                h("strong", null, "The banded end is the cathode (-); the unbanded end is the anode (+)."),
+                " Conventional current flows from anode to cathode."
               ),
-              h("h3", null, "Orientation"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Pre-install meter check (do this for both diodes): "),
+                "set the meter to diode-test mode. Touch the red probe to the unbanded end and the black probe to the banded end → meter reads ~0.6V (forward voltage). Reverse the probes → meter reads OL (open). If both directions read OL or both read 0V, the diode is dead — replace it before installing."
+              ),
+              h("h3", null, "D1 — anode → IC pin 1, cathode → IC pin 2"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Conducts when the op-amp output swings positive (more than 0.6V above the inverting input), clamping the positive half-cycle of the signal."
+              ),
               h(Checklist, {
-                id: "diodes",
+                id: "d1",
                 items: [
-                  "D1 — anode toward op-amp output (pin 1), cathode (banded end) toward op-amp inverting input (pin 2).",
-                  "D2 — opposite of D1: anode toward pin 2, cathode (banded end) toward pin 1.",
-                  "Cross-check on the Schematic tab: D1 arrow points up, D2 points down. They form the anti-parallel pair.",
-                  "Bend leads to fit the through-holes between op-amp output and pin 2. Keep them low to the board.",
-                  "Solder one lead, check the orientation against the schematic again, then solder the other.",
+                  "Get one 1N4148. Verify the cathode band visually (black band at one end of the glass body).",
+                  "Bend each lead 90° down at the body. Leave the leads spaced about 3 holes (~7.6mm) apart.",
+                  "Orient the diode horizontally with the BAND on the right.",
+                  "Insert the LEFT leg (anode, unbanded end) into a hole next to IC socket pin 1 (the op-amp output, bottom-left of the socket).",
+                  "Insert the RIGHT leg (cathode, banded end) into a hole next to IC socket pin 2 (just to the right of pin 1, on the same row).",
+                  "On the back of the board, bend each leg sideways to touch the corresponding IC socket pad. Solder the leg-to-IC-pad joints together so the diode connects directly to pins 1 and 2.",
                   "Trim leads flush.",
                 ],
               }),
+              h("h3", null, "D2 — anode → IC pin 2, cathode → IC pin 1 (the OPPOSITE direction)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Conducts when the op-amp output swings negative (more than 0.6V below the inverting input), clamping the negative half-cycle. D1 + D2 together clamp both directions, producing symmetric soft clipping."
+              ),
+              h(Checklist, {
+                id: "d2",
+                items: [
+                  "Get the second 1N4148. Verify cathode band.",
+                  "Bend leads as before, ~3 holes apart.",
+                  "Orient the diode horizontally with the BAND on the LEFT (opposite of D1).",
+                  "Insert the LEFT leg (cathode, banded end) into a hole sharing the column with D1's anode (next to IC pin 1).",
+                  "Insert the RIGHT leg (anode, unbanded end) into a hole sharing the column with D1's cathode (next to IC pin 2).",
+                  "After installation, the two diodes should sit side by side with their bands pointing in OPPOSITE directions. D1's band points right; D2's band points left.",
+                  "Solder. Trim leads flush.",
+                ],
+              }),
+              h("h3", null, "Final polarity check"),
+              h(
+                "p",
+                null,
+                "With the meter in diode-test mode and the chip NOT inserted yet, probe the IC socket holes for pin 1 and pin 2 from the back of the board:"
+              ),
+              h(
+                "ul",
+                null,
+                h("li", null, "Red probe on pin 1, black probe on pin 2 → ~0.6V (D1 conducts forward)."),
+                h("li", null, "Red probe on pin 2, black probe on pin 1 → ~0.6V (D2 conducts forward).")
+              ),
+              h(
+                "p",
+                null,
+                "Both directions should read ~0.6V because there's a forward-biased diode in each direction."
+              ),
               h(
                 "div",
                 { className: "callout warn" },
-                h("strong", null, "If both diodes are installed the same way around, the circuit will not clip on negative half-cycles and will sound thin and asymmetric — or might rail the op-amp."),
-                "Verify with a multimeter in diode-test mode before powering up: probe each diode and confirm the band marks the cathode on each one. Then confirm they point in opposite directions on the board."
+                h("strong", null, "If one direction reads OL and the other ~0.6V, you have one diode reversed. "),
+                "Locate the misoriented one (its band is pointing the wrong way) and resolder it before continuing. With both diodes installed the same way, the circuit will only clip one half-cycle — the result sounds thin, weak, and broken."
               )
             ),
         },
@@ -658,27 +881,132 @@
             h(
               "div",
               null,
-              h("h2", null, "Step 4 — Film and ceramic capacitors"),
+              h("h2", null, "Step 4 — Film and ceramic capacitors (5 of them)"),
               h(
                 "p",
                 { className: "lede" },
-                "Film and ceramic caps are non-polarized. Install in any orientation. Bend leads to fit the perfboard hole spacing (5.08mm pitch)."
+                "Five non-polarized capacitors. Orientation doesn't matter — install with the printed value facing up so you can read it later. Most film caps have leads at 5.08mm spacing (2 holes apart on the perfboard); the 62pF ceramic disc has thinner leads at variable spacing — bend gently to fit."
               ),
-              h("h3", null, "Install"),
-              h(Checklist, {
-                id: "film-caps",
-                items: [
-                  "C3 (100nF) — power supply HF bypass, near the top of the board between VCC and GND.",
-                  "C4 (220nF) — input coupling, between the FX input (post-3PDT) and INPUT_BIASED node.",
-                  "C5 (100nF) — gain bass cap, between R4 and the Vref bus.",
-                  "C6 (100nF) — output coupling, between op-amp output (pin 1) and the volume pot input.",
-                  "C7 (62pF ceramic disc) — HF rolloff. Goes across the feedback loop, between op-amp pin 1 and pin 2. Solder this close to the op-amp socket.",
-                ],
-              }),
+              h("h3", null, "How values are marked on caps"),
+              h(
+                "ul",
+                null,
+                h("li", null, h("code", null, "104"), " printed on a film cap = 10 × 10⁴ pF = 100nF (0.1µF)."),
+                h("li", null, h("code", null, "224"), " = 22 × 10⁴ pF = 220nF (0.22µF)."),
+                h("li", null, h("code", null, "62"), " or ", h("code", null, "620"), " on a ceramic disc = 62pF."),
+                h("li", null, "Some caps spell out the value, e.g. ", h("code", null, ".22µ"), " or ", h("code", null, "0.1µ"), ".")
+              ),
+              h("h3", null, "C3 — power supply HF bypass (100nF)"),
               h(
                 "p",
                 null,
-                "C7 is small and fragile — its leads are thin. Don't yank or flex too hard. Set it close to the socket so the feedback loop is short, which improves stability."
+                h("strong", null, "Job: "),
+                "Filters high-frequency noise on the +9V supply right next to the chip. Op-amps need a clean local supply or they pick up noise from anywhere on the board."
+              ),
+              h(Checklist, {
+                id: "c3",
+                items: [
+                  "Get a 100nF film cap (marked 104 or 0.1µ).",
+                  "Insert one leg into the +9V bus (row 2). Pick a column close to IC socket pin 8 (around column 17–18).",
+                  "Insert the other leg into the GND bus (row 4) in the same column.",
+                  "Solder, trim.",
+                ],
+              }),
+              h("h3", null, "C4 — input coupling (220nF)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "the only 220nF cap in your kit (marked 224 or 0.22µ)."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Blocks DC from the guitar input while passing audio. The DC block is essential because the op-amp's input is biased to Vref — you don't want that bias getting fed back into your guitar."
+              ),
+              h(Checklist, {
+                id: "c4",
+                items: [
+                  "Get the 220nF cap.",
+                  "Insert one leg into a free hole at row 13, column 4 — to the left of R3, in the input section. This hole becomes the FX_INPUT node — eventually a wire from 3PDT pin 1 will land here.",
+                  "Insert the other leg into row 13, column 8 — sharing R3's upper leg column. This is the INPUT_BIASED node, which also goes to IC pin 3.",
+                  "Solder, trim.",
+                ],
+              }),
+              h("h3", null, "C5 — gain bass cap (100nF)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "In series with R4, sets the bass-frequency rolloff of the gain stage. With C5 = 100nF and R4 = 10k, the -3dB corner is at ~159Hz — bass below that gets less gain, keeping the distortion tight on low strings."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Polarity: "),
+                "C5 is a film cap — ",
+                h("strong", null, "non-polarized"),
+                ". Either leg can go to either side, electrically identical. The two leads are interchangeable. (Polarity only matters on the two electrolytics, C1 and C2.)"
+              ),
+              h(Checklist, {
+                id: "c5",
+                items: [
+                  "Get a second 100nF film cap (marked 104 or 0.1µ).",
+                  "Bend each lead 90° down at the body so they are parallel and pointing down. The body will sit flat on the front of the board.",
+                  "Hold the cap so the two leads are spaced ~2 holes apart on the perfboard.",
+                  "Pick either leg and insert it into the GAIN_BASS_NODE hole — that's row 10, column 20 (one column to the right of R4's lower leg, which is at row 10 column 19).",
+                  "Insert the OTHER leg into the Vref bus (row 11) directly below — row 11, column 20.",
+                  "Flip the board to the back. You should see four holes with leads sticking through: R4's two legs at column 19, and C5's two legs at column 20.",
+                  "On the back, bend C5's GAIN_BASS_NODE leg (the one in row 10 column 20) sideways so it touches R4's lower leg (row 10 column 19). Solder the two leads together. This creates the shared GAIN_BASS_NODE.",
+                  "Solder C5's Vref leg directly to the Vref bus wire it now sits in.",
+                  "Trim all four leads flush.",
+                ],
+              }),
+              h("h3", null, "C6 — output coupling (100nF)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Blocks DC from the op-amp output (which sits at Vref = 4.5V) while passing audio to the Volume pot. Without it, the Volume pot would have a steady 4.5V across it and your output jack would have a DC bias on it."
+              ),
+              h(Checklist, {
+                id: "c6",
+                items: [
+                  "Get the third 100nF film cap.",
+                  "Insert one leg into a hole sharing the column with IC socket pin 1 (the op-amp output — bottom-left of the socket). On the back of the board, bend the leg to touch the IC pin 1 pad and solder them together.",
+                  "Insert the other leg into a free hole at around row 7, column 22. This becomes the VOL_INPUT node — eventually a wire to RV3 pin 3 (Volume pot CW end) lands here.",
+                  "Solder, trim.",
+                ],
+              }),
+              h("h3", null, "C7 — HF rolloff in feedback (62pF)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "small ceramic disc (~5mm diameter) with two thin leads, marked 62 or 620."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Rolls off the gain at very high frequencies (~26kHz when the Drive pot is roughly mid-way). Kills any potential RF oscillation and makes the distortion sound smoother instead of harsh and fizzy."
+              ),
+              h(Checklist, {
+                id: "c7",
+                items: [
+                  "Get the 62pF ceramic disc cap. Handle gently — the leads are thin and easy to bend at the wrong place.",
+                  "Insert one leg into a free hole adjacent to IC socket pin 1, sharing the same column as C6's left leg.",
+                  "Insert the other leg into a free hole adjacent to IC socket pin 2, sharing the same column as R4's upper leg.",
+                  "On the back, bend both legs to touch the respective IC socket pads and solder them together.",
+                  "Trim leads carefully — the body is fragile.",
+                ],
+              }),
+              h(
+                "div",
+                { className: "callout" },
+                h("strong", null, "Place C7 close to the IC socket. "),
+                "The shorter the feedback path, the less stray inductance, the more stable the gain stage. C7 is the smallest component on the board for a reason — keep its leads short."
               )
             ),
         },
@@ -688,31 +1016,76 @@
             h(
               "div",
               null,
-              h("h2", null, "Step 5 — Electrolytic capacitors"),
+              h("h2", null, "Step 5 — Electrolytic capacitors (2 of them)"),
               h(
                 "p",
                 { className: "lede" },
-                "Polarity matters. Reverse an electrolytic on a 9V supply and it will get hot, vent, and possibly pop within seconds."
+                "Two polarized aluminium electrolytic capacitors. Polarity matters absolutely — reverse one on a 9V supply and it will heat up, vent gas, and pop within 30 seconds. Always double-check before soldering."
               ),
-              h("h3", null, "Identifying polarity"),
+              h("h3", null, "How to identify polarity"),
               h(
                 "ul",
                 null,
-                h("li", null, h("strong", null, "Long lead = positive (+)"), " — connects to the more-positive net."),
-                h("li", null, h("strong", null, "Short lead = negative (-)"), " — usually marked with a stripe and a minus sign on the can side."),
-                h("li", null, "Polymer aluminium caps (the A-8061/A-8062) follow the same convention.")
+                h("li", null, h("strong", null, "Long lead = positive (+)"), " — has no marking near it."),
+                h("li", null, h("strong", null, "Short lead = negative (-)"), " — runs alongside the printed minus stripe on the can."),
+                h("li", null, "The can has a vertical stripe of minus signs printed down one side. That side is the negative side, no exceptions."),
+                h("li", null, "Your A-8061 100µF and A-8062 10µF are polymer aluminium caps; they follow the same convention.")
               ),
-              h("h3", null, "Install"),
+              h("h3", null, "C1 — power supply bulk (100µF)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "the larger of the two electrolytics. Marked “100µF” on the can, with a voltage rating like 50V."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Smooths the +9V power supply and acts as a charge reservoir for the op-amp during signal peaks. Sits right at the power input."
+              ),
               h(Checklist, {
-                id: "electro-caps",
+                id: "c1",
                 items: [
-                  "C1 (100uF) — across the power supply. + lead to VCC, - lead to GND. This is the biggest cap; place it nearest the battery snap.",
-                  "C2 (10uF) — Vref filter. + lead to Vref bus, - lead to GND. Place it near the R1/R2 junction.",
-                  "Double-check polarity before flipping the board to solder.",
-                  "Solder, trim leads flush.",
-                  "Verify with the multimeter: continuity check from C1+ pad to VCC rail, and C1- pad to GND rail.",
+                  "Get the 100µF cap. Find the long lead (+) and the short lead (-).",
+                  "Hold the cap with the stripe (-) on your right.",
+                  "Insert the LONG lead (+) into the +9V bus (row 2) at around column 32 — to the right of C3, near the top-right of the board.",
+                  "Insert the SHORT lead (-) into the GND bus (row 4) at around column 32. The body of the cap stands above the board.",
+                  "BEFORE soldering, look at the cap from the top: the side with the stripe should be in the GND row; the unmarked side should be in the +9V row. If reversed, pull the cap out and rotate it.",
+                  "Solder both joints. Trim leads flush.",
+                  "Verify with the meter: continuity from the + pad to anywhere else on the +9V bus → beep. From the - pad to anywhere else on GND → beep. From + pad to - pad → NO beep (cap is open at DC).",
                 ],
-              })
+              }),
+              h("h3", null, "C2 — Vref filter (10µF)"),
+              h(
+                "p",
+                null,
+                h("strong", null, "Identify: "),
+                "the smaller of the two electrolytics. Marked “10µF”."
+              ),
+              h(
+                "p",
+                null,
+                h("strong", null, "Job: "),
+                "Filters noise off the Vref bias node. Vref is fed by R1 + R2 (a 5kΩ source impedance) which makes it sensitive to noise — C2 shorts that noise to ground."
+              ),
+              h(Checklist, {
+                id: "c2",
+                items: [
+                  "Get the 10µF cap. Find the long lead (+) and short lead (-).",
+                  "Hold the cap with the stripe (-) on your right.",
+                  "Insert the LONG lead (+) into the Vref bus (row 11) at around column 23 — between R2 and the IC socket.",
+                  "Insert the SHORT lead (-) into the GND bus (row 4) at around column 23. Note: this cap straddles a longer vertical distance (rows 4 → 11). Splay the leads to span the gap; the body sits above the GND bus.",
+                  "BEFORE soldering, double-check: stripe-side lead in the GND row, unmarked lead in the Vref row.",
+                  "Solder both. Trim leads.",
+                ],
+              }),
+              h(
+                "div",
+                { className: "callout warn" },
+                h("strong", null, "Reverse polarity is the most common destructive mistake on a first build. "),
+                "If after powering up you see a cap getting warm to the touch, smell anything chemical, or notice the can starting to bulge: disconnect the battery immediately. The cap will need to be replaced — they don't recover."
+              )
             ),
         },
         {
